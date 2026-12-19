@@ -3,54 +3,63 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ShootAssist – Trusted light assistants in Lagos</title>
-<meta name="description" content="ShootAssist connects photographers and videographers in Lagos, Nigeria with verified light assistants.">
+<title>ShootAssist – Connect. Collaborate. Create.</title>
+<meta name="description" content="ShootAssist connects photographers and videographers in Lagos, Nigeria with verified light assistants and creative crew.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E%3Crect width=%22512%22 height=%22512%22 rx=%2296%22 fill=%22%230A1330%22/%3E%3Cg transform=%22translate(0.0 0.0) scale(1.0)%22%3E%3Cpath d=%22M216 322 C216 280 88 280 88 344 C88 402 224 372 224 430 C224 482 84 480 70 440%22 fill=%22none%22 stroke=%22%234D86FF%22 stroke-width=%2252%22 stroke-linecap=%22round%22/%3E%3Cg stroke=%22%23fff%22 stroke-linecap=%22round%22 fill=%22none%22%3E%3Cline x1=%22344%22 y1=%22268%22 x2=%22268%22 y2=%22456%22 stroke-width=%2244%22/%3E%3Cline x1=%22344%22 y1=%22268%22 x2=%22420%22 y2=%22456%22 stroke-width=%2244%22/%3E%3Cline x1=%22298%22 y1=%22384%22 x2=%22390%22 y2=%22384%22 stroke-width=%2228%22/%3E%3Cline x1=%22344%22 y1=%22150%22 x2=%22344%22 y2=%22274%22 stroke-width=%2226%22/%3E%3C/g%3E%3Cpolygon points=%2284,78 230,78 316,114 262,114%22 fill=%22%234D86FF%22/%3E%3Cpolygon points=%22230,78 316,114 316,188 230,228%22 fill=%22%231F4BFF%22/%3E%3Crect x=%22316%22 y=%22132%22 width=%2228%22 height=%2238%22 rx=%227%22 fill=%22%23fff%22/%3E%3Crect x=%2284%22 y=%2278%22 width=%22146%22 height=%22150%22 rx=%2214%22 fill=%22%23fff%22/%3E%3C/g%3E%3C/svg%3E">
 <style>
-:root{--bg:#f6f7f4;--card:#fff;--ink:#14161c;--muted:#5a606b;--line:#dfe2dc;--blue:#2438d6;--onblue:#fff;--flash:#ffc93c;--dark:#14161c}
-@media(prefers-color-scheme:dark){:root{--bg:#101217;--card:#1a1d25;--ink:#f1f2ee;--muted:#a3a9b5;--line:#2c303b;--blue:#8a96ff;--onblue:#101217;--dark:#0a0b0e}}
+:root{--bg:#f6f7fb;--card:#fff;--ink:#05070d;--muted:#46506b;--line:#dde2ee;--blue:#1f4bff;--onblue:#fff;--navy:#0a1330}
+@media(prefers-color-scheme:dark){:root{--bg:#070b1c;--card:#0f1733;--ink:#f1f4ff;--muted:#a3afd6;--line:#223060;--blue:#4d86ff;--onblue:#05070d;--navy:#050914}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 .w{width:min(1060px,100% - 2.5rem);margin:auto}
-h1,h2,h3{line-height:1.15;margin:0 0 .5em;letter-spacing:-.02em}
-h1{font-size:clamp(2.2rem,8vw,4rem)}h2{font-size:clamp(1.7rem,5vw,2.5rem)}
+h1,h2,h3{line-height:1.12;margin:0 0 .5em;letter-spacing:-.025em}
+h1{font-size:clamp(2.3rem,8vw,4.2rem);font-weight:800}h2{font-size:clamp(1.7rem,5vw,2.5rem);font-weight:800}
 p{margin:0 0 1em;max-width:60ch}
 a{color:inherit}
 header{padding:1rem 0}
 .nav{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.8rem}
-.logo{display:flex;align-items:center;gap:.5rem;font-weight:800;font-size:1.3rem;text-decoration:none}
+.logo{display:flex;align-items:center;gap:.7rem;font-weight:800;font-size:1.5rem;text-decoration:none;letter-spacing:-.03em}
+.logo b{color:var(--blue)}
 nav a{margin-right:1rem;color:var(--muted);text-decoration:none;font-weight:500}
 .btn{display:inline-block;background:var(--blue);color:var(--onblue);padding:.8rem 1.4rem;border-radius:999px;font-weight:700;text-decoration:none;border:0;font-size:1rem;cursor:pointer}
 .btn.g{background:transparent;color:var(--ink);border:2px solid var(--line)}
 section{padding:4rem 0}
 .hero{padding-top:2rem}
+.tag{font-weight:700;letter-spacing:.22em;font-size:.78rem;color:var(--blue);margin:0 0 1rem}
 .lead{font-size:1.25rem;color:var(--muted)}
-.dark{background:var(--dark);color:#f1f2ee}
-.dark p{color:#b9bec9}
+.dark{background:var(--navy);color:#f1f4ff}
+.dark p{color:#aab6dd}
 .cols{display:grid;gap:1.5rem}
 @media(min-width:800px){.cols{grid-template-columns:1fr 1fr}.three{grid-template-columns:repeat(3,1fr)}}
 .box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:1.5rem}
-.dark .box{background:#1c2029;border-color:#2c303b}
+.dark .box{background:#101a3d;border-color:#223060}
 ol{padding-left:1.2rem;margin:0}li{margin-bottom:.5rem}
-.fee{display:inline-block;background:#232733;color:#fff;border-radius:12px;padding:1rem 1.2rem;font-weight:700}
+.fee{display:inline-block;background:#16224d;color:#fff;border-radius:12px;padding:1rem 1.2rem;font-weight:700}
 details{border-bottom:1px solid var(--line);padding:1rem 0}
 summary{font-weight:700;cursor:pointer}
 details p{color:var(--muted);margin:.6rem 0 0}
 input,select,textarea{width:100%;font:inherit;padding:.75rem;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
 label{display:block;font-weight:700;margin-bottom:1rem}
 form{max-width:500px}
-footer{background:var(--dark);color:#f1f2ee;padding:2rem 0;font-size:.95rem}
-footer p{color:#b9bec9;margin:.3rem 0}
+footer{background:var(--navy);color:#f1f4ff;padding:2rem 0;font-size:.95rem}
+footer p{color:#aab6dd;margin:.3rem 0}
 </style>
 </head>
 <body>
 <header><div class="w nav">
-<a class="logo" href="#top"><svg width="34" height="34" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#2438D6"/><g stroke="#fff" stroke-width="36" stroke-linecap="round"><line x1="256" y1="210" x2="156" y2="440"/><line x1="256" y1="210" x2="356" y2="440"/><line x1="256" y1="320" x2="256" y2="440" stroke-width="20"/></g><circle cx="256" cy="175" r="50" fill="#FFC93C"/><circle cx="256" cy="175" r="19" fill="#fff"/></svg>ShootAssist</a>
+<a class="logo" href="#top"><svg width="46" height="46" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#0A1330"/><g transform="translate(0.0 0.0) scale(1.0)"><path d="M216 322 C216 280 88 280 88 344 C88 402 224 372 224 430 C224 482 84 480 70 440" fill="none" stroke="#4D86FF" stroke-width="40" stroke-linecap="round"/><g stroke="#fff" stroke-linecap="round" fill="none">
+<line x1="344" y1="268" x2="268" y2="456" stroke-width="32"/><line x1="344" y1="268" x2="420" y2="456" stroke-width="32"/>
+<line x1="298" y1="384" x2="390" y2="384" stroke-width="22"/><line x1="344" y1="388" x2="344" y2="456" stroke-width="13"/><line x1="344" y1="150" x2="344" y2="274" stroke-width="20"/></g><polygon points="84,78 230,78 316,114 262,114" fill="#4D86FF"/>
+<polygon points="230,78 316,114 316,188 230,228" fill="#1F4BFF"/>
+<rect x="316" y="132" width="28" height="38" rx="7" fill="#fff"/>
+<rect x="84" y="78" width="146" height="150" rx="14" fill="#fff"/><rect x="101" y="95" width="112" height="116" rx="7" fill="#4D86FF" opacity=".3"/><polygon points="101,211 101,170 150,95 213,95 213,100 160,211" fill="#fff" opacity=".35"/></g></svg><span>Shoot<b>Assist</b></span></a>
 <nav><a href="#about">About</a><a href="#how">How it works</a><a href="#faq">FAQ</a><a href="#contact">Contact</a></nav>
 </div></header>
 <main id="top">
 <section class="hero"><div class="w">
+<p class="tag">CONNECT. COLLABORATE. CREATE.</p>
 <h1>Extra hands for every shoot.</h1>
-<p class="lead">ShootAssist connects photographers and videographers in Lagos with verified light assistants. Find, book and pay for help from your phone.</p>
+<p class="lead">ShootAssist connects photographers and videographers in Lagos with verified light assistants and creative crew. Find, book and pay from your phone.</p>
 <p><a class="btn" href="#contact">Join the early list</a> <a class="btn g" href="#how">How it works</a></p>
 <p style="color:var(--muted)">Starting in Lagos, Nigeria. Sign-up opens soon.</p>
 </div></section>
@@ -103,7 +112,7 @@ footer p{color:#b9bec9;margin:.3rem 0}
 </form>
 </div></section>
 </main>
-<footer><div class="w"><strong>ShootAssist</strong><p>Trusted light assistants for photographers and videographers. Lagos, Nigeria.</p><p>© 2026 ShootAssist</p></div></footer>
+<footer><div class="w"><strong>ShootAssist</strong><p>CONNECT. COLLABORATE. CREATE.</p><p>Trusted light assistants for photographers and videographers. Lagos, Nigeria.</p><p>© 2026 ShootAssist</p></div></footer>
 <script>
 var EMAIL="CHANGE-THIS@example.com";
 document.getElementById("f").onsubmit=function(e){e.preventDefault();var d=new FormData(e.target);
