@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign up or log in – ShootAssist</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#05070d;--muted:#46506b;--line:#dde2ee;--blue:#1f4bff;--onblue:#fff;--err:#c0262d;--ok:#12805c}
+@media(prefers-color-scheme:dark){:root{--bg:#070b1c;--card:#0f1733;--ink:#f1f4ff;--muted:#a3afd6;--line:#223060;--blue:#4d86ff;--onblue:#05070d;--err:#ff8a8f;--ok:#5fe0b0}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.w{width:min(520px,100% - 2.5rem);margin:auto;padding:1.5rem 0 4rem}
+a{color:var(--blue)}
+.top a{font-weight:800;text-decoration:none;color:var(--ink);font-size:1.3rem;letter-spacing:-.03em}
+.top b{color:var(--blue)}
+h1{font-size:clamp(1.8rem,6vw,2.4rem);line-height:1.1;letter-spacing:-.025em;margin:1.5rem 0 .5rem}
+p{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:1.4rem}
+.tabs{display:flex;gap:.5rem;margin-bottom:1.2rem}
+.tabs button{flex:1;padding:.7rem;border-radius:999px;border:2px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.tabs button.on{background:var(--blue);color:var(--onblue);border-color:var(--blue)}
+label{display:block;font-weight:700;margin-bottom:1rem}
+input,select{width:100%;font:inherit;padding:.75rem;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:.3rem}
+.btn{width:100%;background:var(--blue);color:var(--onblue);padding:.85rem 1.4rem;border-radius:999px;font-weight:700;border:0;font-size:1rem;cursor:pointer}
+.btn.g{background:transparent;color:var(--ink);border:2px solid var(--line)}
+#msg{margin-top:1rem;font-weight:600;min-height:1.5rem}
+.err{color:var(--err)}.ok{color:var(--ok)}
+.badge{display:inline-block;background:var(--blue);color:var(--onblue);border-radius:999px;padding:.1rem .7rem;font-weight:700;font-size:.85rem}
+.hide{display:none}
+small{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="w">
+<div class="top"><a href="index.html">Shoot<b>Assist</b></a></div>
+
+<div id="guest">
+<h1>Join ShootAssist</h1>
+<p>Create a free account or log in.</p>
+<div class="card">
+<div class="tabs"><button id="tSign" class="on" type="button">Sign up</button><button id="tLog" type="button">Log in</button></div>
+<form id="fSign">
+<label>Full name<input id="sName" required autocomplete="name"></label>
+<label>Phone number<input id="sPhone" type="tel" required autocomplete="tel" placeholder="0801 234 5678"></label>
+<label>I am a<select id="sRole"><option value="photographer">Photographer or videographer</option><option value="assistant">Light assistant</option></select></label>
+<label>Email<input id="sEmail" type="email" required autocomplete="email"></label>
+<label>Password (at least 8 characters)<input id="sPass" type="password" minlength="8" required autocomplete="new-password"></label>
+<button class="btn" type="submit">Create account</button>
+<small>By signing up you agree to our <a href="terms.html">Terms</a> and <a href="privacy.html">Privacy Policy</a>.</small>
+</form>
+<form id="fLog" class="hide">
+<label>Email<input id="lEmail" type="email" required autocomplete="email"></label>
+<label>Password<input id="lPass" type="password" required autocomplete="current-password"></label>
+<button class="btn" type="submit">Log in</button>
+</form>
+<div id="msg" role="status"></div>
+</div>
+</div>
+
+<div id="user" class="hide">
+<h1>Welcome<span id="uName"></span></h1>
+<div class="card">
+<p>You are logged in as <span class="badge" id="uRole"></span></p>
+<p>Account status: <b id="uStatus"></b><br>Phone verified: <b id="uPhone"></b></p>
+<p><small>This is your account page. Profiles, search and bookings come next.</small></p>
+<button class="btn g" id="out" type="button">Log out</button>
+</div>
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script>
+var SUPABASE_URL="https://ysfuuptreqmnblccokss.supabase.co";
+var SUPABASE_KEY="sb_publishable_QmvFWZann_KjGle44a8qmw_VA8a--Wh";
+var db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+var $=function(id){return document.getElementById(id)};
+function say(t,cls){var m=$("msg");m.textContent=t;m.className=cls||""}
+function tab(sign){$("fSign").classList.toggle("hide",!sign);$("fLog").classList.toggle("hide",sign);$("tSign").classList.toggle("on",sign);$("tLog").classList.toggle("on",!sign);say("")}
+$("tSign").onclick=function(){tab(true)};$("tLog").onclick=function(){tab(false)};
+
+$("fSign").onsubmit=async function(e){
+  e.preventDefault();say("Creating your account...");
+  var r=await db.auth.signUp({email:$("sEmail").value.trim(),password:$("sPass").value,
+    options:{emailRedirectTo:location.href.split("#")[0],
+      data:{full_name:$("sName").value.trim(),phone:$("sPhone").value.trim(),role:$("sRole").value}}});
+  if(r.error){say(r.error.message,"err");return}
+  if(!r.data.session){say("Account created. Check your email and tap the confirmation link, then log in.","ok");tab(false);say("Account created. Check your email and tap the confirmation link, then log in.","ok")}
+};
+$("fLog").onsubmit=async function(e){
+  e.preventDefault();say("Logging in...");
+  var r=await db.auth.signInWithPassword({email:$("lEmail").value.trim(),password:$("lPass").value});
+  if(r.error){say(r.error.message,"err");return}
+  show(r.data.user);
+};
+$("out").onclick=async function(){await db.auth.signOut();$("user").classList.add("hide");$("guest").classList.remove("hide");say("You have logged out.","ok")};
+
+async function show(user){
+  var r=await db.from("profiles").select("full_name,role,status,phone_verified").eq("id",user.id).single();
+  var p=r.data||{};
+  $("uName").textContent=p.full_name?", "+p.full_name:"";
+  $("uRole").textContent=p.role==="assistant"?"Light assistant":p.role==="admin"?"Admin":"Photographer or videographer";
+  $("uStatus").textContent=p.status||"unknown";
+  $("uPhone").textContent=p.phone_verified?"Yes":"Not yet";
+  $("guest").classList.add("hide");$("user").classList.remove("hide");
+}
+db.auth.getSession().then(function(r){if(r.data.session)show(r.data.session.user)});
+</script>
+</body>
+</html>
