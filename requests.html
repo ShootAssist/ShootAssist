@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Booking requests – ShootAssist</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#05070d;--muted:#46506b;--line:#dde2ee;--blue:#1f4bff;--onblue:#fff;--err:#c0262d;--ok:#12805c}
+@media(prefers-color-scheme:dark){:root{--bg:#070b1c;--card:#0f1733;--ink:#f1f4ff;--muted:#a3afd6;--line:#223060;--blue:#4d86ff;--onblue:#05070d;--err:#ff8a8f;--ok:#5fe0b0}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.w{width:min(560px,100% - 2.5rem);margin:auto;padding:1.5rem 0 4rem}
+a{color:var(--blue)}
+.top{display:flex;justify-content:space-between;align-items:center}
+.top a.logo{font-weight:800;text-decoration:none;color:var(--ink);font-size:1.3rem;letter-spacing:-.03em}
+.top b{color:var(--blue)}
+h1{font-size:clamp(1.8rem,6vw,2.4rem);line-height:1.1;letter-spacing:-.025em;margin:1.5rem 0 .5rem}
+h2{font-size:1.2rem;margin:1.8rem 0 .6rem}
+p{color:var(--muted);margin:.2rem 0 1rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:1.1rem;margin-bottom:.9rem}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin-bottom:1rem}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:.9rem}
+.stat b{display:block;font-size:1.35rem}
+.stat span{color:var(--muted);font-size:.9rem}
+.who{font-weight:800;font-size:1.1rem}
+.meta{color:var(--muted);font-size:.95rem}
+.desc{margin:.6rem 0;white-space:pre-wrap}
+.pay{font-weight:700}
+.row{display:flex;gap:.6rem;margin-top:.8rem}
+.btn{background:var(--blue);color:var(--onblue);padding:.75rem 1.2rem;border-radius:999px;font-weight:700;border:0;font-size:1rem;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
+.btn.g{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn.row1{flex:1}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+.pill{display:inline-block;border-radius:999px;padding:.05rem .7rem;font-size:.85rem;font-weight:700;background:var(--line);color:var(--ink)}
+.pill.accepted,.pill.paid,.pill.completed{background:var(--ok);color:#05070d}
+#msg{margin:.8rem 0;font-weight:600;min-height:1.5rem}
+.err{color:var(--err)}.ok{color:var(--ok)}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="w">
+<div class="top"><a class="logo" href="index.html">Shoot<b>Assist</b></a><a href="account.html">My account</a></div>
+
+<div id="gate" class="hide"><h1>Please log in</h1><p>Log in with your assistant account to see booking requests.</p><a class="btn" href="account.html">Log in or sign up</a></div>
+<div id="wrong" class="hide"><h1>This page is for light assistants</h1><p>Only assistant accounts receive booking requests.</p><a class="btn g" href="account.html">Back to my account</a></div>
+
+<div id="main" class="hide">
+<h1>Booking requests</h1>
+<div class="stats">
+<div class="stat"><b id="sNew">0</b><span>waiting for your answer</span></div>
+<div class="stat"><b id="sConf">₦0</b><span>confirmed earnings</span></div>
+</div>
+<p>You receive the amount shown after ShootAssist's fee. Payment opens once ShootAssist is approved by Paystack.</p>
+<div id="msg" role="status"></div>
+
+<h2>Waiting for your answer</h2><div id="pending"></div>
+<h2>Accepted</h2><div id="accepted"></div>
+<h2>Earlier</h2><div id="past"></div>
+<a class="btn g" href="availability.html" style="margin-top:1rem">My availability</a>
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script>
+var db=supabase.createClient("https://ysfuuptreqmnblccokss.supabase.co","sb_publishable_QmvFWZann_KjGle44a8qmw_VA8a--Wh");
+var $=function(id){return document.getElementById(id)};
+var uid=null;
+function say(t,c){var m=$("msg");m.textContent=t;m.className=c||""}
+function show(id){["gate","wrong","main"].forEach(function(x){$(x).classList.toggle("hide",x!==id)})}
+function naira(n){return "₦"+Number(n||0).toLocaleString("en-NG")}
+function nice(s){return new Date(s+"T00:00:00Z").toLocaleDateString("en-NG",{weekday:"short",day:"numeric",month:"short",year:"numeric",timeZone:"UTC"})}
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+
+function card(b){
+  var c=el("div","card");
+  c.appendChild(el("div","who",b.photographer_name||"Photographer"));
+  var m=el("div","meta",nice(b.booking_date)+" · "+b.location);
+  c.appendChild(m);
+  if(b.description)c.appendChild(el("div","desc",b.description));
+  var pay=el("div","pay","You receive "+naira(b.assistant_earns_ngn)+" ");
+  pay.appendChild(el("span","meta","(job price "+naira(b.rate_ngn)+", ShootAssist fee "+naira(b.commission_ngn)+")"));
+  c.appendChild(pay);
+  var st=el("div","");st.style.marginTop=".5rem";st.appendChild(el("span","pill "+b.status,b.status));c.appendChild(st);
+  if(b.photographer_phone){
+    var ph=el("div","meta","Photographer phone: ");
+    var a=el("a","",b.photographer_phone);a.href="tel:"+b.photographer_phone.replace(/[^0-9+]/g,"");ph.appendChild(a);
+    ph.style.marginTop=".4rem";c.appendChild(ph);
+  }
+  if(b.status==="requested"){
+    var row=el("div","row");
+    var ok=el("button","btn row1","Accept");ok.type="button";
+    var no=el("button","btn g row1","Decline");no.type="button";
+    ok.onclick=function(){answer(b,"accepted",[ok,no])};
+    no.onclick=function(){if(confirm("Decline this booking request?"))answer(b,"declined",[ok,no])};
+    row.appendChild(ok);row.appendChild(no);c.appendChild(row);
+  }
+  return c;
+}
+
+async function answer(b,status,btns){
+  btns.forEach(function(x){x.disabled=true});
+  say("Saving...");
+  var r=await db.from("bookings").update({status:status}).eq("id",b.id);
+  if(r.error){say("Could not save: "+r.error.message,"err");btns.forEach(function(x){x.disabled=false});return}
+  say(status==="accepted"?"Booking accepted. The photographer's phone number is now shown.":"Booking declined.","ok");
+  load();
+}
+
+async function load(){
+  var r=await db.rpc("assistant_requests");
+  if(r.error){say("Could not load requests: "+r.error.message,"err");return}
+  var rows=r.data||[];
+  var P=$("pending"),A=$("accepted"),O=$("past");P.textContent=A.textContent=O.textContent="";
+  var np=0,conf=0;
+  rows.forEach(function(b){
+    if(b.status==="requested"){np++;P.appendChild(card(b))}
+    else if(b.status==="accepted"||b.status==="paid"){conf+=Number(b.assistant_earns_ngn||0);A.appendChild(card(b))}
+    else{if(b.status==="completed")conf+=Number(b.assistant_earns_ngn||0);O.appendChild(card(b))}
+  });
+  [[P,"No requests waiting."],[A,"No accepted bookings yet."],[O,"Nothing here yet."]].forEach(function(x){if(!x[0].children.length)x[0].appendChild(el("p","",x[1]))});
+  $("sNew").textContent=np;$("sConf").textContent=naira(conf);
+}
+
+(async function(){
+  var s=await db.auth.getSession();
+  if(!s.data.session){show("gate");return}
+  uid=s.data.session.user.id;
+  var p=await db.from("profiles").select("role").eq("id",uid).single();
+  if(!p.data||p.data.role!=="assistant"){show("wrong");return}
+  show("main");load();
+})();
+</script>
+</body>
+</html>
