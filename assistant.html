@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assistant profile – ShootAssist</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#05070d;--muted:#46506b;--line:#dde2ee;--blue:#1f4bff;--onblue:#fff;--err:#c0262d;--ok:#12805c}
+@media(prefers-color-scheme:dark){:root{--bg:#070b1c;--card:#0f1733;--ink:#f1f4ff;--muted:#a3afd6;--line:#223060;--blue:#4d86ff;--onblue:#05070d;--err:#ff8a8f;--ok:#5fe0b0}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.w{width:min(560px,100% - 2.5rem);margin:auto;padding:1.5rem 0 4rem}
+a{color:var(--blue)}
+.top{display:flex;justify-content:space-between;align-items:center}
+.top a.logo{font-weight:800;text-decoration:none;color:var(--ink);font-size:1.3rem;letter-spacing:-.03em}
+.top b{color:var(--blue)}
+h1{font-size:clamp(1.8rem,6vw,2.4rem);line-height:1.1;letter-spacing:-.025em;margin:1.5rem 0 .5rem}
+p{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:1.4rem;margin-bottom:1rem}
+label{display:block;font-weight:700;margin-bottom:1rem}
+input,textarea,select{width:100%;font:inherit;padding:.75rem;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:.3rem}
+textarea{min-height:110px}
+.row{display:grid;gap:1rem}
+@media(min-width:520px){.row{grid-template-columns:1fr 1fr}}
+.btn{width:100%;background:var(--blue);color:var(--onblue);padding:.85rem 1.4rem;border-radius:999px;font-weight:700;border:0;font-size:1rem;cursor:pointer;text-align:center;text-decoration:none;display:inline-block}
+.btn.g{background:transparent;color:var(--ink);border:2px solid var(--line)}
+#msg{margin:1rem 0;font-weight:600;min-height:1.5rem}
+.err{color:var(--err)}.ok{color:var(--ok)}
+.pill{display:inline-block;border-radius:999px;padding:.1rem .8rem;font-weight:700;font-size:.9rem;background:var(--line);color:var(--ink)}
+.pill.live{background:var(--ok);color:#05070d}
+.avatar{width:110px;height:110px;border-radius:50%;object-fit:cover;background:var(--line);display:block;margin-bottom:.6rem}
+small{color:var(--muted);font-weight:400}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="w">
+<div class="top"><a class="logo" href="index.html">Shoot<b>Assist</b></a><a href="account.html">My account</a></div>
+
+<div id="gate" class="hide">
+<h1>Please log in</h1>
+<p>You need to log in to edit your assistant profile.</p>
+<a class="btn" href="account.html">Log in or sign up</a>
+</div>
+
+<div id="wrong" class="hide">
+<h1>This page is for light assistants</h1>
+<p>Your account is registered as a photographer or videographer. Assistant profiles can only be created by assistant accounts.</p>
+<a class="btn g" href="account.html">Back to my account</a>
+</div>
+
+<div id="main" class="hide">
+<h1>Your assistant profile</h1>
+<p>Status: <span class="pill" id="status">Not saved yet</span></p>
+<p><small>Photographers can only find you in search after ShootAssist approves your profile.</small></p>
+
+<form id="f">
+<div class="card">
+<img id="pic" class="avatar" alt="Profile photo" hidden>
+<label>Profile photo <small>(JPG, PNG or WebP, up to 2 MB)</small>
+<input id="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+</div>
+
+<div class="card">
+<label>Display name<input id="dname" required maxlength="60" autocomplete="name"></label>
+<label>Area in Lagos<input id="area" required maxlength="60" placeholder="e.g. Lekki, Ikeja, Yaba"></label>
+<label>About you and your experience<textarea id="bio" maxlength="800" placeholder="Jobs you have worked on, equipment you can handle, languages..."></textarea></label>
+<label>Skills <small>(separate with commas)</small><input id="skills" maxlength="200" placeholder="light stands, reflectors, gimbal, set-up"></label>
+<div class="row">
+<label>Years of experience<input id="years" type="number" min="0" max="60" value="0"></label>
+<label>Hourly rate (₦) <small>optional</small><input id="hourly" type="number" min="0" step="500"></label>
+</div>
+<label>Daily rate (₦) <small>required, used for bookings</small><input id="daily" type="number" min="1000" step="500" required></label>
+</div>
+
+<button class="btn" type="submit">Save profile</button>
+</form>
+<div id="msg" role="status"></div>
+<button class="btn g" id="out" type="button">Log out</button>
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script>
+var SUPABASE_URL="https://ysfuuptreqmnblccokss.supabase.co";
+var SUPABASE_KEY="sb_publishable_QmvFWZann_KjGle44a8qmw_VA8a--Wh";
+var db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+var $=function(id){return document.getElementById(id)};
+var uid=null,avatarUrl=null;
+function say(t,c){var m=$("msg");m.textContent=t;m.className=c||""}
+function show(id){["gate","wrong","main"].forEach(function(x){$(x).classList.toggle("hide",x!==id)})}
+function setPic(u){if(u){$("pic").src=u;$("pic").hidden=false}}
+function setStatus(a){
+  var s=$("status");
+  if(!a){s.textContent="Not saved yet";s.className="pill"}
+  else if(a.is_listed){s.textContent="Approved and visible in search";s.className="pill live"}
+  else{s.textContent="Saved, waiting for approval";s.className="pill"}
+}
+
+async function init(){
+  var s=await db.auth.getSession();
+  if(!s.data.session){show("gate");return}
+  uid=s.data.session.user.id;
+  var p=await db.from("profiles").select("role,full_name").eq("id",uid).single();
+  if(!p.data||p.data.role!=="assistant"){show("wrong");return}
+  var r=await db.from("assistant_profiles").select("*").eq("id",uid).maybeSingle();
+  var a=r.data;
+  $("dname").value=a&&a.display_name?a.display_name:(p.data.full_name||"");
+  if(a){
+    $("area").value=a.area||"";$("bio").value=a.bio||"";
+    $("skills").value=(a.skills||[]).join(", ");
+    $("years").value=a.years_experience||0;
+    $("hourly").value=a.hourly_rate_ngn||"";$("daily").value=a.daily_rate_ngn||"";
+    avatarUrl=a.avatar_url||null;setPic(avatarUrl);
+  }
+  setStatus(a);show("main");
+}
+
+$("photo").onchange=async function(){
+  var f=this.files[0];if(!f)return;
+  if(["image/jpeg","image/png","image/webp"].indexOf(f.type)<0){say("Please choose a JPG, PNG or WebP photo.","err");return}
+  if(f.size>2097152){say("That photo is bigger than 2 MB. Please choose a smaller one.","err");return}
+  say("Uploading photo...");
+  var path=uid+"/avatar";
+  var up=await db.storage.from("avatars").upload(path,f,{upsert:true,contentType:f.type});
+  if(up.error){say("Photo upload failed: "+up.error.message,"err");return}
+  avatarUrl=db.storage.from("avatars").getPublicUrl(path).data.publicUrl+"?v="+Date.now();
+  setPic(avatarUrl);
+  say("Photo uploaded. Tap Save profile to keep it.","ok");
+};
+
+$("f").onsubmit=async function(e){
+  e.preventDefault();say("Saving...");
+  var skills=$("skills").value.split(",").map(function(x){return x.trim()}).filter(Boolean).slice(0,10);
+  var hourly=$("hourly").value,daily=$("daily").value;
+  var row={id:uid,display_name:$("dname").value.trim(),city:"Lagos",area:$("area").value.trim(),
+    bio:$("bio").value.trim(),skills:skills,years_experience:parseInt($("years").value||"0",10),
+    hourly_rate_ngn:hourly?parseInt(hourly,10):null,daily_rate_ngn:parseInt(daily,10),avatar_url:avatarUrl};
+  var r=await db.from("assistant_profiles").upsert(row);
+  if(r.error){say("Could not save: "+r.error.message,"err");return}
+  var chk=await db.from("assistant_profiles").select("is_listed").eq("id",uid).single();
+  setStatus(chk.data);
+  say("Profile saved.","ok");
+};
+
+$("out").onclick=async function(){await db.auth.signOut();location.href="account.html"};
+init();
+</script>
+</body>
+</html>
