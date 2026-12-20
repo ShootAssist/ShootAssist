@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My availability – ShootAssist</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#05070d;--muted:#46506b;--line:#dde2ee;--blue:#1f4bff;--onblue:#fff;--err:#c0262d;--ok:#12805c}
+@media(prefers-color-scheme:dark){:root{--bg:#070b1c;--card:#0f1733;--ink:#f1f4ff;--muted:#a3afd6;--line:#223060;--blue:#4d86ff;--onblue:#05070d;--err:#ff8a8f;--ok:#5fe0b0}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.w{width:min(520px,100% - 2rem);margin:auto;padding:1.5rem 0 4rem}
+a{color:var(--blue)}
+.top{display:flex;justify-content:space-between;align-items:center}
+.top a.logo{font-weight:800;text-decoration:none;color:var(--ink);font-size:1.3rem;letter-spacing:-.03em}
+.top b{color:var(--blue)}
+h1{font-size:clamp(1.8rem,6vw,2.4rem);line-height:1.1;letter-spacing:-.025em;margin:1.5rem 0 .5rem}
+p{color:var(--muted);margin:.2rem 0 1rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:1rem;margin-bottom:1rem}
+.bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:.8rem}
+.bar b{font-size:1.15rem}
+.nav{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:transparent;color:var(--ink);font-size:1.2rem;cursor:pointer}
+.nav[disabled]{opacity:.35;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.dow{text-align:center;font-size:.8rem;color:var(--muted);font-weight:700}
+.day{aspect-ratio:1;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-weight:700;cursor:pointer;padding:0}
+.day.free{background:var(--blue);border-color:var(--blue);color:var(--onblue)}
+.day.booked{background:var(--ok);border-color:var(--ok);color:#05070d;cursor:not-allowed}
+.day.past{opacity:.3;cursor:not-allowed}
+.day.blank{border:0;background:none;cursor:default}
+.day.today{outline:2px dashed var(--muted);outline-offset:2px}
+.legend{display:flex;gap:1rem;flex-wrap:wrap;font-size:.9rem;color:var(--muted);margin-top:.8rem}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:.35rem;vertical-align:-2px;border:2px solid var(--line)}
+.legend .f{background:var(--blue);border-color:var(--blue)}.legend .b{background:var(--ok);border-color:var(--ok)}
+#msg{margin:.5rem 0;font-weight:600;min-height:1.5rem}
+.err{color:var(--err)}.ok{color:var(--ok)}
+.btn{background:var(--blue);color:var(--onblue);padding:.8rem 1.4rem;border-radius:999px;font-weight:700;border:0;font-size:1rem;cursor:pointer;text-decoration:none;display:inline-block}
+.btn.g{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="w">
+<div class="top"><a class="logo" href="index.html">Shoot<b>Assist</b></a><a href="account.html">My account</a></div>
+
+<div id="gate" class="hide"><h1>Please log in</h1><p>Log in with your assistant account to set your availability.</p><a class="btn" href="account.html">Log in or sign up</a></div>
+<div id="wrong" class="hide"><h1>This page is for light assistants</h1><p>Only assistant accounts can set availability.</p><a class="btn g" href="account.html">Back to my account</a></div>
+<div id="noprof" class="hide"><h1>Create your profile first</h1><p>Save your assistant profile, then come back to choose the days you are free.</p><a class="btn" href="assistant.html">Go to my profile</a></div>
+
+<div id="main" class="hide">
+<h1>My availability</h1>
+<p>Tap the days you are free to work. Tap again to remove a day. Photographers can only book days you have marked.</p>
+<div class="card">
+<div class="bar"><button class="nav" id="prev" type="button" aria-label="Previous month">&#8249;</button><b id="title"></b><button class="nav" id="next" type="button" aria-label="Next month">&#8250;</button></div>
+<div class="grid" id="dows"></div>
+<div class="grid" id="grid"></div>
+<div class="legend"><span><i class="f"></i>Free</span><span><i class="b"></i>Booked</span><span><i></i>Not marked</span></div>
+</div>
+<div id="msg" role="status"></div>
+<p id="count"></p>
+<a class="btn g" href="assistant.html">Edit my profile</a>
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script>
+var db=supabase.createClient("https://ysfuuptreqmnblccokss.supabase.co","sb_publishable_QmvFWZann_KjGle44a8qmw_VA8a--Wh");
+var $=function(id){return document.getElementById(id)};
+var uid=null,free={},booked={},busy=false;
+var now=new Date();
+function pad(n){return String(n).padStart(2,"0")}
+function ymd(y,m,d){return y+"-"+pad(m+1)+"-"+pad(d)}
+var todayStr=ymd(now.getFullYear(),now.getMonth(),now.getDate());
+var vy=now.getFullYear(),vm=now.getMonth(),minY=vy,minM=vm;
+var MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+function say(t,c){var m=$("msg");m.textContent=t;m.className=c||""}
+function show(id){["gate","wrong","noprof","main"].forEach(function(x){$(x).classList.toggle("hide",x!==id)})}
+
+function render(){
+  $("title").textContent=MONTHS[vm]+" "+vy;
+  $("prev").disabled=(vy===minY&&vm===minM);
+  var diff=(vy-minY)*12+(vm-minM);$("next").disabled=diff>=6;
+  var g=$("grid");g.textContent="";
+  var first=new Date(vy,vm,1).getDay(),days=new Date(vy,vm+1,0).getDate();
+  for(var i=0;i<first;i++){var b=document.createElement("div");b.className="day blank";g.appendChild(b)}
+  for(var d=1;d<=days;d++){
+    var s=ymd(vy,vm,d),btn=document.createElement("button");
+    btn.type="button";btn.textContent=d;btn.className="day";
+    if(s<todayStr){btn.classList.add("past");btn.disabled=true}
+    else if(booked[s]){btn.classList.add("booked");btn.title="Booked";btn.disabled=true}
+    else if(free[s])btn.classList.add("free");
+    if(s===todayStr)btn.classList.add("today");
+    btn.setAttribute("aria-label",s+(booked[s]?" booked":free[s]?" free":""));
+    btn.onclick=(function(str){return function(){toggle(str)}})(s);
+    g.appendChild(btn);
+  }
+  var n=Object.keys(free).filter(function(k){return k>=todayStr}).length;
+  $("count").textContent=n+(n===1?" day":" days")+" marked free.";
+}
+
+async function toggle(s){
+  if(busy)return;busy=true;say("Saving...");
+  if(free[s]){
+    var r=await db.from("availability").delete().eq("assistant_id",uid).eq("day",s);
+    if(r.error){say("Could not remove that day: "+r.error.message,"err");busy=false;return}
+    delete free[s];
+  }else{
+    var r2=await db.from("availability").insert({assistant_id:uid,day:s});
+    if(r2.error){say("Could not save that day: "+r2.error.message,"err");busy=false;return}
+    free[s]=1;
+  }
+  say("Saved.","ok");busy=false;render();
+}
+
+$("prev").onclick=function(){vm--;if(vm<0){vm=11;vy--}render()};
+$("next").onclick=function(){vm++;if(vm>11){vm=0;vy++}render()};
+["Su","Mo","Tu","We","Th","Fr","Sa"].forEach(function(x){var e=document.createElement("div");e.className="dow";e.textContent=x;$("dows").appendChild(e)});
+$("dows").className="grid";
+
+async function init(){
+  var s=await db.auth.getSession();
+  if(!s.data.session){show("gate");return}
+  uid=s.data.session.user.id;
+  var p=await db.from("profiles").select("role").eq("id",uid).single();
+  if(!p.data||p.data.role!=="assistant"){show("wrong");return}
+  var a=await db.from("assistant_profiles").select("id").eq("id",uid).maybeSingle();
+  if(!a.data){show("noprof");return}
+  var f=await db.from("availability").select("day").eq("assistant_id",uid).gte("day",todayStr);
+  (f.data||[]).forEach(function(r){free[r.day]=1});
+  var b=await db.from("bookings").select("booking_date,status").eq("assistant_id",uid)
+    .in("status",["requested","accepted","paid","completed","disputed"]).gte("booking_date",todayStr);
+  (b.data||[]).forEach(function(r){booked[r.booking_date]=r.status});
+  show("main");render();
+}
+init();
+</script>
+</body>
+</html>
