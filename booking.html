@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book an assistant – ShootAssist</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#05070d;--muted:#46506b;--line:#dde2ee;--blue:#1f4bff;--onblue:#fff;--err:#c0262d;--ok:#12805c}
+@media(prefers-color-scheme:dark){:root{--bg:#070b1c;--card:#0f1733;--ink:#f1f4ff;--muted:#a3afd6;--line:#223060;--blue:#4d86ff;--onblue:#05070d;--err:#ff8a8f;--ok:#5fe0b0}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.w{width:min(560px,100% - 2.5rem);margin:auto;padding:1.5rem 0 4rem}
+a{color:var(--blue)}
+.top{display:flex;justify-content:space-between;align-items:center}
+.top a.logo{font-weight:800;text-decoration:none;color:var(--ink);font-size:1.3rem;letter-spacing:-.03em}
+.top b{color:var(--blue)}
+h1{font-size:clamp(1.8rem,6vw,2.4rem);line-height:1.1;letter-spacing:-.025em;margin:1.5rem 0 .5rem}
+h2{font-size:1.2rem;margin:2rem 0 .6rem}
+p{color:var(--muted);margin:.2rem 0 1rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:1.2rem;margin-bottom:1rem}
+label{display:block;font-weight:700;margin-bottom:1rem}
+input,select,textarea{width:100%;font:inherit;padding:.75rem;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:.3rem}
+textarea{min-height:100px}
+.btn{width:100%;background:var(--blue);color:var(--onblue);padding:.85rem 1.4rem;border-radius:999px;font-weight:700;border:0;font-size:1rem;cursor:pointer;text-align:center;text-decoration:none;display:inline-block}
+.btn.g{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn.s{width:auto;padding:.4rem 1rem;font-size:.9rem}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+#msg{margin:1rem 0;font-weight:600;min-height:1.5rem}
+.err{color:var(--err)}.ok{color:var(--ok)}
+.price{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:.8rem 1rem;margin-bottom:1rem}
+.price .t{font-weight:800;font-size:1.4rem}
+.price small{color:var(--muted)}
+.note{font-size:.9rem;color:var(--muted)}
+.bk{border-top:1px solid var(--line);padding:.8rem 0}
+.bk:first-child{border-top:0}
+.pill{display:inline-block;border-radius:999px;padding:.05rem .7rem;font-size:.85rem;font-weight:700;background:var(--line)}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="w">
+<div class="top"><a class="logo" href="index.html">Shoot<b>Assist</b></a><a href="account.html">My account</a></div>
+
+<div id="gate" class="hide"><h1>Please log in</h1><p>Log in with your photographer or videographer account to book an assistant.</p><a class="btn" href="account.html">Log in or sign up</a></div>
+<div id="wrong" class="hide"><h1>Bookings are for photographers and videographers</h1><p>Your account type cannot make bookings.</p><a class="btn g" href="account.html">Back to my account</a></div>
+
+<div id="main" class="hide">
+<h1>Book an assistant</h1>
+<p>Choose an assistant and a day they are free. They will accept or decline your request.</p>
+<form id="f" class="card">
+<label>Assistant<select id="who" required></select></label>
+<label>Day<select id="day" required></select></label>
+<label>Job location<input id="loc" required maxlength="160" placeholder="e.g. Eko Hotel, Victoria Island"></label>
+<label>Describe the job<textarea id="desc" maxlength="800" placeholder="What are you shooting? What equipment should they handle? Start time?"></textarea></label>
+<div class="price" id="price"><small>Choose an assistant to see the price.</small></div>
+<p class="note">Online payment opens once ShootAssist is approved by Paystack. For now this sends a booking request only, and no money is taken.</p>
+<button class="btn" id="go" type="submit">Send booking request</button>
+</form>
+<div id="msg" role="status"></div>
+
+<h2>My bookings</h2>
+<div class="card" id="mine"><p>Loading...</p></div>
+<a class="btn g" href="search.html">Back to search</a>
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script>
+var db=supabase.createClient("https://ysfuuptreqmnblccokss.supabase.co","sb_publishable_QmvFWZann_KjGle44a8qmw_VA8a--Wh");
+var $=function(id){return document.getElementById(id)};
+var uid=null,people={},pct=10;
+function say(t,c){var m=$("msg");m.textContent=t;m.className=c||""}
+function show(id){["gate","wrong","main"].forEach(function(x){$(x).classList.toggle("hide",x!==id)})}
+function naira(n){return "₦"+Number(n).toLocaleString("en-NG")}
+function nice(s){return new Date(s+"T00:00:00Z").toLocaleDateString("en-NG",{weekday:"short",day:"numeric",month:"short",year:"numeric",timeZone:"UTC"})}
+function opt(v,t){var o=document.createElement("option");o.value=v;o.textContent=t;return o}
+var today=new Date();today=today.getFullYear()+"-"+String(today.getMonth()+1).padStart(2,"0")+"-"+String(today.getDate()).padStart(2,"0");
+
+function showPrice(){
+  var p=people[$("who").value],box=$("price");box.textContent="";
+  if(!p){var s=document.createElement("small");s.textContent="Choose an assistant to see the price.";box.appendChild(s);return}
+  var fee=Math.round(p.daily_rate_ngn*pct/100);
+  var t=document.createElement("div");t.className="t";t.textContent="Total: "+naira(p.daily_rate_ngn);
+  var s2=document.createElement("small");
+  s2.textContent="Includes ShootAssist's "+pct+"% fee ("+naira(fee)+"). The assistant receives "+naira(p.daily_rate_ngn-fee)+".";
+  box.appendChild(t);box.appendChild(s2);
+}
+
+async function loadDays(){
+  var d=$("day");d.textContent="";var id=$("who").value;showPrice();
+  if(!id){d.appendChild(opt("","Choose an assistant first"));return}
+  d.appendChild(opt("","Loading days..."));
+  var a=await db.from("availability").select("day").eq("assistant_id",id).gte("day",today).order("day");
+  var b=await db.rpc("get_booked_days",{p_assistant:id});
+  var taken={};(b.data||[]).forEach(function(x){taken[typeof x==="string"?x:Object.values(x)[0]]=1});
+  var days=(a.data||[]).map(function(r){return r.day}).filter(function(x){return !taken[x]});
+  d.textContent="";
+  if(!days.length){d.appendChild(opt("","No free days right now"));return}
+  d.appendChild(opt("","Choose a day"));
+  days.forEach(function(x){d.appendChild(opt(x,nice(x)))});
+}
+
+async function mine(){
+  var r=await db.from("bookings").select("id,booking_date,location,rate_ngn,status,assistant_profiles(display_name)").eq("photographer_id",uid).order("booking_date",{ascending:false}).limit(20);
+  var box=$("mine");box.textContent="";
+  if(r.error){box.textContent="Could not load bookings: "+r.error.message;return}
+  if(!r.data.length){var p=document.createElement("p");p.textContent="No bookings yet.";box.appendChild(p);return}
+  r.data.forEach(function(b){
+    var row=document.createElement("div");row.className="bk";
+    var h=document.createElement("div");h.textContent=((b.assistant_profiles&&b.assistant_profiles.display_name)||"Assistant")+" · "+nice(b.booking_date);h.style.fontWeight="700";
+    var m=document.createElement("div");m.className="note";m.textContent=b.location+" · "+naira(b.rate_ngn)+" · ";
+    var st=document.createElement("span");st.className="pill";st.textContent=b.status;m.appendChild(st);
+    row.appendChild(h);row.appendChild(m);
+    if(b.status==="requested"||b.status==="accepted"){
+      var c=document.createElement("button");c.type="button";c.className="btn g s";c.textContent="Cancel";c.style.marginTop=".5rem";
+      c.onclick=async function(){
+        if(!confirm("Cancel this booking?"))return;
+        var u=await db.from("bookings").update({status:"cancelled"}).eq("id",b.id);
+        if(u.error){say("Could not cancel: "+u.error.message,"err");return}
+        say("Booking cancelled.","ok");mine();loadDays();
+      };
+      row.appendChild(c);
+    }
+    box.appendChild(row);
+  });
+}
+
+$("who").onchange=loadDays;
+$("f").onsubmit=async function(e){
+  e.preventDefault();
+  if(!$("day").value){say("Please choose a day.","err");return}
+  $("go").disabled=true;say("Sending request...");
+  var r=await db.rpc("create_booking",{p_assistant:$("who").value,p_day:$("day").value,p_location:$("loc").value.trim(),p_description:$("desc").value.trim()});
+  $("go").disabled=false;
+  if(r.error){say(r.error.message,"err");loadDays();return}
+  say("Booking request sent. The assistant will accept or decline it.","ok");
+  $("loc").value="";$("desc").value="";mine();loadDays();
+};
+
+async function init(){
+  var s=await db.auth.getSession();
+  if(!s.data.session){show("gate");return}
+  uid=s.data.session.user.id;
+  var p=await db.from("profiles").select("role").eq("id",uid).single();
+  if(!p.data||p.data.role!=="photographer"){show("wrong");return}
+  var st=await db.from("platform_settings").select("commission_percent").eq("id",1).maybeSingle();
+  if(st.data)pct=Number(st.data.commission_percent);
+  var q=await db.from("assistant_profiles").select("id,display_name,area,daily_rate_ngn").eq("is_listed",true).order("display_name");
+  var w=$("who");w.appendChild(opt("","Choose an assistant"));
+  (q.data||[]).forEach(function(a){people[a.id]=a;w.appendChild(opt(a.id,(a.display_name||"Assistant")+" · "+(a.area||"Lagos")+" · "+naira(a.daily_rate_ngn)+"/day"))});
+  var pre=new URLSearchParams(location.search).get("a");if(pre&&people[pre])w.value=pre;
+  show("main");loadDays();mine();
+}
+init();
+</script>
+</body>
+</html>
