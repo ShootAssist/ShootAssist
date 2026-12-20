@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Find an assistant – ShootAssist</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#05070d;--muted:#46506b;--line:#dde2ee;--blue:#1f4bff;--onblue:#fff;--ok:#12805c}
+@media(prefers-color-scheme:dark){:root{--bg:#070b1c;--card:#0f1733;--ink:#f1f4ff;--muted:#a3afd6;--line:#223060;--blue:#4d86ff;--onblue:#05070d;--ok:#5fe0b0}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.w{width:min(760px,100% - 2.5rem);margin:auto;padding:1.5rem 0 4rem}
+a{color:var(--blue)}
+.top{display:flex;justify-content:space-between;align-items:center}
+.top a.logo{font-weight:800;text-decoration:none;color:var(--ink);font-size:1.3rem;letter-spacing:-.03em}
+.top b{color:var(--blue)}
+h1{font-size:clamp(1.8rem,6vw,2.5rem);line-height:1.1;letter-spacing:-.025em;margin:1.5rem 0 .5rem}
+p{color:var(--muted);margin:.2rem 0 1rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:1.2rem;margin-bottom:1rem}
+.filters{display:grid;gap:.8rem;grid-template-columns:1fr 1fr}
+.filters label{font-weight:700;font-size:.9rem;display:block}
+.filters .full{grid-column:1/-1}
+input,select{width:100%;font:inherit;padding:.65rem;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:.25rem}
+.btn{background:var(--blue);color:var(--onblue);padding:.7rem 1.2rem;border-radius:999px;font-weight:700;border:0;font-size:1rem;cursor:pointer;text-decoration:none;display:inline-block}
+.btn.g{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+.actions{grid-column:1/-1;display:flex;gap:.6rem}
+.res{display:flex;gap:1rem}
+.res img,.res .ph{width:84px;height:84px;border-radius:50%;object-fit:cover;background:var(--line);flex:none}
+.res h3{margin:0 0 .1rem;font-size:1.2rem}
+.meta{color:var(--muted);font-size:.95rem}
+.price{font-weight:800;font-size:1.15rem}
+.chips{display:flex;flex-wrap:wrap;gap:.35rem;margin:.5rem 0}
+.chip{background:var(--line);border-radius:999px;padding:.05rem .65rem;font-size:.85rem}
+.more{display:none;margin-top:.6rem;color:var(--muted)}
+.more.open{display:block}
+.row{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.7rem}
+#count{font-weight:700;margin:1rem 0 .5rem}
+.empty{text-align:center;color:var(--muted);padding:2rem 0}
+</style>
+</head>
+<body>
+<div class="w">
+<div class="top"><a class="logo" href="index.html">Shoot<b>Assist</b></a><a href="account.html">My account</a></div>
+<h1>Find a light assistant</h1>
+<p>Verified assistants in Lagos. Filter by area, price, experience and the day you need them.</p>
+
+<form class="card filters" id="f">
+<label class="full">Area <input id="area" placeholder="e.g. Lekki, Ikeja, Yaba"></label>
+<label>Max daily price (₦) <input id="max" type="number" min="0" step="500" placeholder="any"></label>
+<label>Min experience (years) <input id="exp" type="number" min="0" max="60" placeholder="any"></label>
+<label>Available on <input id="day" type="date"></label>
+<label>Sort by
+<select id="sort"><option value="price">Lowest price</option><option value="exp">Most experience</option><option value="new">Newest</option></select></label>
+<div class="actions"><button class="btn" type="submit">Search</button><button class="btn g" id="reset" type="button">Clear</button></div>
+</form>
+
+<div id="count" role="status"></div>
+<div id="list"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script>
+var db=supabase.createClient("https://ysfuuptreqmnblccokss.supabase.co","sb_publishable_QmvFWZann_KjGle44a8qmw_VA8a--Wh");
+var $=function(id){return document.getElementById(id)};
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function naira(n){return n==null?"—":"₦"+Number(n).toLocaleString("en-NG")}
+var today=new Date().toISOString().slice(0,10);$("day").min=today;
+
+async function run(){
+  var c=$("count");c.textContent="Searching...";$("list").textContent="";
+  var q=await db.from("assistant_profiles")
+    .select("id,display_name,area,bio,skills,years_experience,hourly_rate_ngn,daily_rate_ngn,avatar_url,created_at")
+    .eq("is_listed",true).limit(200);
+  if(q.error){c.textContent="Could not load assistants: "+q.error.message;return}
+  var rows=q.data||[];
+  var area=$("area").value.trim().toLowerCase(),max=$("max").value,exp=$("exp").value,day=$("day").value;
+  if(area)rows=rows.filter(function(r){return (r.area||"").toLowerCase().indexOf(area)>-1});
+  if(max)rows=rows.filter(function(r){return r.daily_rate_ngn!=null&&r.daily_rate_ngn<=Number(max)});
+  if(exp)rows=rows.filter(function(r){return (r.years_experience||0)>=Number(exp)});
+  if(day){
+    var a=await db.from("availability").select("assistant_id").eq("day",day);
+    if(a.error){c.textContent="Could not check availability: "+a.error.message;return}
+    var free={};(a.data||[]).forEach(function(x){free[x.assistant_id]=1});
+    rows=rows.filter(function(r){return free[r.id]});
+  }
+  var s=$("sort").value;
+  rows.sort(function(x,y){
+    if(s==="exp")return (y.years_experience||0)-(x.years_experience||0);
+    if(s==="new")return new Date(y.created_at)-new Date(x.created_at);
+    return (x.daily_rate_ngn||1e12)-(y.daily_rate_ngn||1e12);
+  });
+  c.textContent=rows.length+(rows.length===1?" assistant found":" assistants found");
+  var list=$("list");
+  if(!rows.length){list.appendChild(el("div","empty","No assistants match yet. Try clearing a filter."));return}
+  rows.forEach(function(r){list.appendChild(card(r))});
+}
+
+function card(r){
+  var box=el("div","card"),res=el("div","res");
+  if(r.avatar_url){var im=document.createElement("img");im.src=r.avatar_url;im.alt="Photo of "+(r.display_name||"assistant");res.appendChild(im)}
+  else res.appendChild(el("div","ph"));
+  var info=el("div");
+  info.appendChild(el("h3","",r.display_name||"Assistant"));
+  info.appendChild(el("div","meta",(r.area||"Lagos")+" · "+(r.years_experience||0)+" yr"+((r.years_experience||0)===1?"":"s")+" experience"));
+  info.appendChild(el("div","price",naira(r.daily_rate_ngn)+" / day"));
+  res.appendChild(info);box.appendChild(res);
+  if(r.skills&&r.skills.length){var ch=el("div","chips");r.skills.forEach(function(k){ch.appendChild(el("span","chip",k))});box.appendChild(ch)}
+  var more=el("div","more");
+  more.appendChild(el("div","",r.bio||"No description yet."));
+  if(r.hourly_rate_ngn)more.appendChild(el("div","",naira(r.hourly_rate_ngn)+" per hour"));
+  box.appendChild(more);
+  var row=el("div","row");
+  var t=el("button","btn g","View details");t.type="button";
+  t.onclick=function(){var o=more.classList.toggle("open");t.textContent=o?"Hide details":"View details"};
+  var b=el("button","btn","Book (opening soon)");b.type="button";b.disabled=true;
+  row.appendChild(t);row.appendChild(b);box.appendChild(row);
+  return box;
+}
+
+$("f").onsubmit=function(e){e.preventDefault();run()};
+$("reset").onclick=function(){["area","max","exp","day"].forEach(function(i){$(i).value=""});$("sort").value="price";run()};
+run();
+</script>
+</body>
+</html>
