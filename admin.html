@@ -66,7 +66,8 @@ img.av{width:48px;height:48px;border-radius:50%;object-fit:cover;background:var(
 var db=supabase.createClient("https://ysfuuptreqmnblccokss.supabase.co","sb_publishable_QmvFWZann_KjGle44a8qmw_VA8a--Wh");
 var $=function(id){return document.getElementById(id)};
 var me=null,users=[],assts=[],books=[],pct=10,tab="overview";
-var TABS=[["overview","Overview"],["assistants","Assistants"],["users","Users"],["bookings","Bookings"],["settings","Settings"]];
+var TABS=[["overview","Overview"],["assistants","Assistants"],["users","Users"],["bookings","Bookings"],["payments","Payments"],["settings","Settings"]];
+var pays=[],payErr="";
 function say(t,c){var m=$("msg");m.textContent=t||"";m.className=c||""}
 function show(id){["gate","wrong","main"].forEach(function(x){$(x).classList.toggle("hide",x!==id)})}
 function naira(n){return "₦"+Number(n||0).toLocaleString("en-NG")}
@@ -82,14 +83,37 @@ async function load(){
   var a=await db.from("assistant_profiles").select("*").order("created_at",{ascending:false});assts=a.data||[];
   var b=await db.from("bookings").select("*").order("created_at",{ascending:false}).limit(500);books=b.data||[];
   var s=await db.from("platform_settings").select("commission_percent").eq("id",1).maybeSingle();if(s.data)pct=Number(s.data.commission_percent);
+  var y=await db.from("payments").select("*").order("created_at",{ascending:false}).limit(500);pays=y.data||[];payErr=y.error?y.error.message:"";
   render();
+}
+
+function vPayments(v){
+  if(payErr){v.appendChild(el("p","err","Could not load payments: "+payErr));return}
+  var total=0,fee=0;
+  pays.forEach(function(p){if(p.status==="success"){total+=p.amount_ngn;fee+=p.commission_ngn||0}});
+  var g=el("div","stats");
+  stat(g,naira(total),"successful payments (test mode)",true);
+  stat(g,naira(fee),"commission from those payments");
+  v.appendChild(g);
+  if(!pays.length){v.appendChild(el("p","","No payments to show yet."));return}
+  pays.forEach(function(p){
+    var c=el("div","card");
+    c.appendChild(el("div","who",naira(p.amount_ngn)+" · "+uname(p.payer_id)));
+    var b=books.filter(function(x){return x.id===p.booking_id})[0];
+    if(b)c.appendChild(el("div","meta","Booking: "+nice(b.booking_date)+" · "+b.location));
+    c.appendChild(el("div","meta","Commission "+naira(p.commission_ngn)));
+    c.appendChild(el("div","meta",new Date(p.paid_at||p.created_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"})));
+    var r=el("div","meta",p.reference);r.style.wordBreak="break-all";c.appendChild(r);
+    c.appendChild(pill(p.status,p.status==="success"?"good":"warn"));
+    v.appendChild(c);
+  });
 }
 
 function render(){
   var t=$("tabs");t.textContent="";
   TABS.forEach(function(x){var b=el("button",tab===x[0]?"on":"",x[1]);b.type="button";b.onclick=function(){tab=x[0];say("");render()};t.appendChild(b)});
   var v=$("view");v.textContent="";
-  ({overview:vOverview,assistants:vAssistants,users:vUsers,bookings:vBookings,settings:vSettings})[tab](v);
+  ({overview:vOverview,assistants:vAssistants,users:vUsers,bookings:vBookings,payments:vPayments,settings:vSettings})[tab](v);
 }
 
 function stat(box,n,label,hi){var s=el("div","stat"+(hi?" hi":""));s.appendChild(el("b","",n));s.appendChild(el("span","",label));box.appendChild(s)}
@@ -109,7 +133,7 @@ function vOverview(v){
   stat(g,books.filter(function(b){return b.status==="requested"}).length,"requests waiting for assistants");
   stat(g,live.length,"confirmed bookings");
   v.appendChild(g);
-  v.appendChild(el("p","","Commission is recorded when a booking is accepted. No money is collected yet. Payments will turn these figures into real revenue once Paystack is live."));
+  v.appendChild(el("p","","Commission is recorded when a booking is accepted. Payments are in test mode, so no real money is collected yet."));
 }
 
 function vAssistants(v){
