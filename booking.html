@@ -100,6 +100,23 @@ async function loadDays(){
   days.forEach(function(x){d.appendChild(opt(x,nice(x)))});
 }
 
+async function pay(body){
+  var r=await db.functions.invoke("paystack",{body:body});
+  if(!r.error)return r.data;
+  var m=r.error.message;
+  try{m=(await r.error.context.json()).error||m}catch(e){}
+  return {error:m};
+}
+
+async function checkPayment(){
+  var ref=new URLSearchParams(location.search).get("reference");
+  if(!ref||ref.indexOf("SA-")!==0)return;
+  say("Checking your payment...");
+  var d=await pay({action:"verify",booking_id:ref.slice(3,ref.lastIndexOf("-")),reference:ref});
+  if(d.paid){say("Payment confirmed. Thank you!","ok");history.replaceState(null,"",location.pathname)}
+  else say(d.error||"Payment not confirmed. Refresh to check again.","err");
+}
+
 async function mine(){
   var r=await db.from("bookings").select("id,booking_date,location,rate_ngn,status,assistant_profiles(display_name)").eq("photographer_id",uid).order("booking_date",{ascending:false}).limit(20);
   var box=$("mine");box.textContent="";
@@ -120,6 +137,16 @@ async function mine(){
         say("Booking cancelled.","ok");mine();loadDays();
       };
       row.appendChild(c);
+    }
+    if(b.status==="accepted"){
+      var y=document.createElement("button");y.type="button";y.className="btn s";y.textContent="Pay now";y.style.margin=".5rem .5rem 0 0";
+      y.onclick=async function(){
+        y.disabled=true;say("Opening Paystack...");
+        var d=await pay({action:"init",booking_id:b.id});
+        if(d.url){location.href=d.url;return}
+        y.disabled=false;say(d.error||"Could not start payment.","err");
+      };
+      row.insertBefore(y,row.children[2]||null);
     }
     box.appendChild(row);
   });
@@ -149,7 +176,7 @@ async function init(){
   var w=$("who");w.appendChild(opt("","Choose an assistant"));
   (q.data||[]).forEach(function(a){people[a.id]=a;w.appendChild(opt(a.id,(a.display_name||"Assistant")+" · "+(a.area||"Lagos")+" · "+naira(a.daily_rate_ngn)+"/day"))});
   var pre=new URLSearchParams(location.search).get("a");if(pre&&people[pre])w.value=pre;
-  show("main");loadDays();mine();
+  show("main");loadDays();await checkPayment();mine();
 }
 init();
 </script>
