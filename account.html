@@ -166,5 +166,14 @@ db.auth.onAuthStateChange(function(ev){if(ev==="PASSWORD_RECOVERY"){recovering=t
   if(s.data.session)showUser(s.data.session.user);
 })();
 </script>
+<script>
+document.querySelectorAll('input[type="password"]').forEach(function(p){
+  var b=document.createElement("button");
+  b.type="button";b.textContent="Show password";
+  b.style.cssText="background:none;border:0;padding:.5rem 0;margin:0 0 .5rem;width:auto;display:block;color:inherit;text-decoration:underline;font:inherit;cursor:pointer";
+  b.onclick=function(){var hide=p.type==="text";p.type=hide?"password":"text";b.textContent=hide?"Show password":"Hide password"};
+  p.closest("label").insertAdjacentElement("afterend",b);
+});
+</script>
 </body>
 </html>
