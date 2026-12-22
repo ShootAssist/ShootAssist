@@ -66,8 +66,8 @@ img.av{width:48px;height:48px;border-radius:50%;object-fit:cover;background:var(
 var db=supabase.createClient("https://ysfuuptreqmnblccokss.supabase.co","sb_publishable_QmvFWZann_KjGle44a8qmw_VA8a--Wh");
 var $=function(id){return document.getElementById(id)};
 var me=null,users=[],assts=[],books=[],pct=10,tab="overview";
-var TABS=[["overview","Overview"],["assistants","Assistants"],["users","Users"],["bookings","Bookings"],["payments","Payments"],["payouts","Payouts"],["settings","Settings"]];
-var pays=[],payErr="",outs=[],outErr="";
+var TABS=[["overview","Overview"],["assistants","Assistants"],["users","Users"],["bookings","Bookings"],["payments","Payments"],["payouts","Payouts"],["reports","Reports"],["settings","Settings"]];
+var pays=[],payErr="",outs=[],outErr="",reps=[],repErr="";
 function say(t,c){var m=$("msg");m.textContent=t||"";m.className=c||""}
 function show(id){["gate","wrong","main"].forEach(function(x){$(x).classList.toggle("hide",x!==id)})}
 function naira(n){return "₦"+Number(n||0).toLocaleString("en-NG")}
@@ -85,7 +85,31 @@ async function load(){
   var s=await db.from("platform_settings").select("commission_percent").eq("id",1).maybeSingle();if(s.data)pct=Number(s.data.commission_percent);
   var y=await db.from("payments").select("*").order("created_at",{ascending:false}).limit(500);pays=y.data||[];payErr=y.error?y.error.message:"";
   var o=await db.from("payouts").select("*");outs=o.data||[];outErr=o.error?o.error.message:"";
+  var q=await db.from("reports").select("*").order("created_at",{ascending:false}).limit(200);reps=q.data||[];repErr=q.error?q.error.message:"";
   render();
+}
+
+function vReports(v){
+  if(repErr){v.appendChild(el("p","err","Could not load reports: "+repErr));return}
+  if(!reps.length){v.appendChild(el("p","","No reports."));return}
+  reps.forEach(function(x){
+    var c=el("div","card");
+    c.appendChild(el("div","who",uname(x.reporter_id)+" reported "+uname(x.reported_id)));
+    var b=books.filter(function(k){return k.id===x.booking_id})[0];
+    if(b)c.appendChild(el("div","meta","Booking: "+nice(b.booking_date)+" · "+b.location));
+    c.appendChild(el("div","meta",x.reason));
+    c.appendChild(pill(x.status,x.status==="open"?"warn":"good"));
+    if(x.status==="open"){
+      var r=el("div","row");
+      r.appendChild(btn("Mark as closed","",async function(){
+        var u=await db.from("reports").update({status:"closed"}).eq("id",x.id);
+        if(u.error){say("Could not save: "+u.error.message,"err");return}
+        say("Report closed.","ok");await load();
+      }));
+      c.appendChild(r);
+    }
+    v.appendChild(c);
+  });
 }
 
 function vPayouts(v){
@@ -151,7 +175,7 @@ function render(){
   var t=$("tabs");t.textContent="";
   TABS.forEach(function(x){var b=el("button",tab===x[0]?"on":"",x[1]);b.type="button";b.onclick=function(){tab=x[0];say("");render()};t.appendChild(b)});
   var v=$("view");v.textContent="";
-  ({overview:vOverview,assistants:vAssistants,users:vUsers,bookings:vBookings,payments:vPayments,payouts:vPayouts,settings:vSettings})[tab](v);
+  ({overview:vOverview,assistants:vAssistants,users:vUsers,bookings:vBookings,payments:vPayments,payouts:vPayouts,reports:vReports,settings:vSettings})[tab](v);
 }
 
 function stat(box,n,label,hi){var s=el("div","stat"+(hi?" hi":""));s.appendChild(el("b","",n));s.appendChild(el("span","",label));box.appendChild(s)}

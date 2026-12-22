@@ -117,6 +117,17 @@ async function checkPayment(){
   else say(d.error||"Payment not confirmed. Refresh to check again.","err");
 }
 
+async function report(bookingId,isAssistant){
+  var why=prompt("What happened? Your report goes to ShootAssist only.");
+  if(why===null)return;
+  why=why.trim().slice(0,1000);
+  if(why.length<5){say("Please describe what happened.","err");return}
+  var b=await db.from("bookings").select("photographer_id,assistant_id").eq("id",bookingId).single();
+  if(b.error){say("Could not send report: "+b.error.message,"err");return}
+  var r=await db.from("reports").insert({booking_id:bookingId,reported_id:isAssistant?b.data.photographer_id:b.data.assistant_id,reason:why});
+  say(r.error?"Could not send report: "+r.error.message:"Report sent. Thank you.",r.error?"err":"ok");
+}
+
 async function mine(){
   var r=await db.from("bookings").select("id,booking_date,location,rate_ngn,status,assistant_profiles(display_name)").eq("photographer_id",uid).order("booking_date",{ascending:false}).limit(20);
   var box=$("mine");box.textContent="";
@@ -148,6 +159,8 @@ async function mine(){
       };
       row.insertBefore(y,row.children[2]||null);
     }
+    var rp=document.createElement("button");rp.type="button";rp.className="btn g s";rp.textContent="Report";rp.style.margin=".5rem 0 0 .5rem";
+    rp.onclick=function(){report(b.id,false)};row.appendChild(rp);
     box.appendChild(row);
   });
 }

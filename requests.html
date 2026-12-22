@@ -72,6 +72,17 @@ function naira(n){return "₦"+Number(n||0).toLocaleString("en-NG")}
 function nice(s){return new Date(s+"T00:00:00Z").toLocaleDateString("en-NG",{weekday:"short",day:"numeric",month:"short",year:"numeric",timeZone:"UTC"})}
 function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 
+async function report(bookingId,isAssistant){
+  var why=prompt("What happened? Your report goes to ShootAssist only.");
+  if(why===null)return;
+  why=why.trim().slice(0,1000);
+  if(why.length<5){say("Please describe what happened.","err");return}
+  var b=await db.from("bookings").select("photographer_id,assistant_id").eq("id",bookingId).single();
+  if(b.error){say("Could not send report: "+b.error.message,"err");return}
+  var r=await db.from("reports").insert({booking_id:bookingId,reported_id:isAssistant?b.data.photographer_id:b.data.assistant_id,reason:why});
+  say(r.error?"Could not send report: "+r.error.message:"Report sent. Thank you.",r.error?"err":"ok");
+}
+
 function card(b){
   var c=el("div","card");
   c.appendChild(el("div","who",b.photographer_name||"Photographer"));
@@ -95,6 +106,8 @@ function card(b){
     no.onclick=function(){if(confirm("Decline this booking request?"))answer(b,"declined",[ok,no])};
     row.appendChild(ok);row.appendChild(no);c.appendChild(row);
   }
+  var rp=el("button","btn g","Report photographer");rp.type="button";rp.style.marginTop=".6rem";
+  rp.onclick=function(){report(b.id,true)};c.appendChild(rp);
   return c;
 }
 
