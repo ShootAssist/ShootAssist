@@ -152,10 +152,10 @@ async function showUser(user){
   $("uRole").textContent=p.role==="assistant"?"Light assistant":p.role==="admin"?"Admin":"Photographer or videographer";
   $("uStatus").textContent=p.status||"unknown";
   $("uPhone").textContent=p.phone_verified?"Yes":"Not yet";
-  var L=$("links");L.textContent="";
-  if(p.role==="assistant"){L.appendChild(link("assistant.html","My profile"));L.appendChild(link("availability.html","My availability"))}
+  var L=$("links");L.textContent="";L.style.cssText="display:grid;gap:.6rem;margin-bottom:.6rem";
+  if(p.role==="assistant"){L.appendChild(link("requests.html","Booking requests (accept or decline)"));L.appendChild(link("assistant.html","My profile"));L.appendChild(link("availability.html","My availability"))}
   else if(p.role==="photographer"){L.appendChild(link("search.html","Find an assistant"));L.appendChild(link("booking.html","Book and manage bookings"))}
-  else if(p.role==="admin"){var n=document.createElement("p");n.textContent="Your admin dashboard is coming soon.";L.appendChild(n)}
+  else if(p.role==="admin"){L.appendChild(link("admin.html","Admin dashboard"))}
   views("user");
 }
 
