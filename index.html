@@ -7,8 +7,7 @@
 <meta name="description" content="ShootAssist connects photographers and videographers in Lagos, Nigeria with light assistants and creative crew.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E%3Crect width=%22512%22 height=%22512%22 rx=%2296%22 fill=%22%230A1330%22/%3E%3Cg transform=%22translate(0.0 0.0) scale(1.0)%22%3E%3Cpath d=%22M216 322 C216 280 88 280 88 344 C88 402 224 372 224 430 C224 482 84 480 70 440%22 fill=%22none%22 stroke=%22%234D86FF%22 stroke-width=%2252%22 stroke-linecap=%22round%22/%3E%3Cg stroke=%22%23fff%22 stroke-linecap=%22round%22 fill=%22none%22%3E%3Cline x1=%22344%22 y1=%22268%22 x2=%22268%22 y2=%22456%22 stroke-width=%2244%22/%3E%3Cline x1=%22344%22 y1=%22268%22 x2=%22420%22 y2=%22456%22 stroke-width=%2244%22/%3E%3Cline x1=%22298%22 y1=%22384%22 x2=%22390%22 y2=%22384%22 stroke-width=%2228%22/%3E%3Cline x1=%22344%22 y1=%22150%22 x2=%22344%22 y2=%22274%22 stroke-width=%2226%22/%3E%3C/g%3E%3Cpolygon points=%2284,78 230,78 316,114 262,114%22 fill=%22%234D86FF%22/%3E%3Cpolygon points=%22230,78 316,114 316,188 230,228%22 fill=%22%231F4BFF%22/%3E%3Crect x=%22316%22 y=%22132%22 width=%2228%22 height=%2238%22 rx=%227%22 fill=%22%23fff%22/%3E%3Crect x=%2284%22 y=%2278%22 width=%22146%22 height=%22150%22 rx=%2214%22 fill=%22%23fff%22/%3E%3C/g%3E%3C/svg%3E">
 <style>
-:root{--bg:#f6f7fb;--card:#fff;--ink:#05070d;--muted:#46506b;--line:#dde2ee;--blue:#1f4bff;--onblue:#fff;--navy:#0a1330}
-@media(prefers-color-scheme:dark){:root{--bg:#070b1c;--card:#0f1733;--ink:#f1f4ff;--muted:#a3afd6;--line:#223060;--blue:#4d86ff;--onblue:#05070d;--navy:#050914}}
+:root{--bg:#17130f;--card:#2a2119;--ink:#fff6e8;--muted:#c9b99f;--line:#4a3b29;--blue:#ffb84d;--onblue:#17130f;--navy:#100d0a;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 .w{width:min(1060px,100% - 2.5rem);margin:auto}
@@ -43,6 +42,12 @@ label{display:block;font-weight:700;margin-bottom:1rem}
 form{max-width:500px}
 footer{background:var(--navy);color:#f1f4ff;padding:2rem 0;font-size:.95rem}
 footer p{color:#aab6dd;margin:.3rem 0}
+.hero{background:radial-gradient(circle at 85% 8%,rgba(255,184,77,.42),transparent 26rem);padding-bottom:3rem}
+.dark,footer{color:var(--ink)}
+.dark p,footer p{color:var(--muted)}
+.dark .box{background:var(--card);border-color:var(--line)}
+.fee{background:var(--card);color:var(--blue)}
+.lamp{display:block;margin:2rem auto 0;width:min(220px,60%);height:auto}
 </style>
 </head>
 <body>
@@ -62,6 +67,7 @@ footer p{color:#aab6dd;margin:.3rem 0}
 <p class="lead">ShootAssist connects photographers and videographers in Lagos with light assistants and creative crew. Find, book and pay from your phone.</p>
 <p><a class="btn" href="account.html">Sign up or log in</a> <a class="btn g" href="#how">How it works</a></p>
 <p style="color:var(--muted)">Starting in Lagos, Nigeria.</p>
+<svg class="lamp" viewBox="0 0 200 250" fill="none" stroke="#ffd58a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M40 20H160L130 100H70Z" fill="rgba(255,213,138,.18)"/><path d="M100 100V200M100 180L55 240M100 180L145 240M100 180V240"/></svg>
 </div></section>
 
 <section id="about"><div class="w">
