@@ -216,6 +216,7 @@ function vAssistants(v){
     var r=el("div","row");
     r.appendChild(btn(a.is_listed?"Unlist":"Approve and list",a.is_listed?"g":"",function(){return setListed(a.id,!a.is_listed)}));
     r.appendChild(btn(u.id_verified?"Remove ID verified":"Mark ID verified","g",function(){return setVerified(a.id,!u.id_verified)}));
+    r.appendChild(btn("View ID and guarantor","g",function(){return showId(a.id,r)}));
     c.appendChild(r);c.appendChild(el("div","clear"));v.appendChild(c);
   });
 }
@@ -223,6 +224,26 @@ async function setListed(id,val){
   var r=await db.from("assistant_profiles").update({is_listed:val}).eq("id",id);
   if(r.error){say("Could not update: "+r.error.message,"err");return}
   say(val?"Assistant approved and now visible in search.":"Assistant removed from search.","ok");await load();
+}
+async function showId(id,row){
+  var q=await db.from("verification_requests").select("*").eq("user_id",id).maybeSingle();
+  if(q.error){say("Could not load details: "+q.error.message,"err");return}
+  if(!q.data){say("This assistant has not sent an ID yet.","err");return}
+  var d=q.data,l=await db.storage.from("ids").createSignedUrl(d.id_path,300);
+  var box=row.parentNode.querySelector(".idbox");
+  if(!box){box=document.createElement("div");box.className="idbox";row.parentNode.appendChild(box)}
+  box.textContent="";
+  [["Guarantor",d.guarantor_name],["Relationship",d.guarantor_relationship],["Phone",d.guarantor_phone],["Address",d.guarantor_address]].forEach(function(x){
+    var p=document.createElement("p");p.textContent=x[0]+": "+x[1];box.appendChild(p)});
+  if(l.error){var e=document.createElement("p");e.textContent="Could not open the ID photo: "+l.error.message;box.appendChild(e)}
+  else{var im=document.createElement("img");im.src=l.data.signedUrl;im.alt="ID photo";im.style.maxWidth="100%";box.appendChild(im)}
+  box.appendChild(btn("Delete these details","d",async function(){
+    if(!confirm("Delete the ID photo and guarantor details? The assistant can then send them again."))return;
+    var a=await db.storage.from("ids").remove([d.id_path]);
+    if(a.error){say("Could not delete the photo: "+a.error.message,"err");return}
+    var b=await db.from("verification_requests").delete().eq("user_id",id);
+    if(b.error){say("Could not delete: "+b.error.message,"err");return}
+    box.remove();say("Details deleted.","ok")}));
 }
 async function setVerified(id,val){
   var r=await db.from("profiles").update({id_verified:val}).eq("id",id);
