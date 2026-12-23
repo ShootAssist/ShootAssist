@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Get verified | ShootAssist</title>
+<style>
+:root{--bg:#17130f;--card:#2a2119;--ink:#fff6e8;--muted:#c9b99f;--line:#4a3b29;--blue:#ffb84d;--onblue:#17130f;--err:#ff8a8f;--ok:#5fe0b0;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.w{width:min(560px,100% - 2.5rem);margin:auto;padding:1.5rem 0 4rem}
+a{color:var(--blue)}
+.top{display:flex;justify-content:space-between;align-items:center}
+.top a.logo{font-weight:800;text-decoration:none;color:var(--ink);font-size:1.3rem;letter-spacing:-.03em}
+.top b{color:var(--blue)}
+h1{font-size:clamp(1.8rem,6vw,2.4rem);line-height:1.1;letter-spacing:-.025em;margin:1.5rem 0 .5rem}
+h2{font-size:1.2rem;margin:1.8rem 0 .6rem}
+p{color:var(--muted);margin:.2rem 0 1rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:1.1rem;margin-bottom:.9rem}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin-bottom:1rem}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:.9rem}
+.stat b{display:block;font-size:1.35rem}
+.stat span{color:var(--muted);font-size:.9rem}
+.who{font-weight:800;font-size:1.1rem}
+.meta{color:var(--muted);font-size:.95rem}
+.desc{margin:.6rem 0;white-space:pre-wrap}
+.pay{font-weight:700}
+.row{display:flex;gap:.6rem;margin-top:.8rem}
+.btn{background:var(--blue);color:var(--onblue);padding:.75rem 1.2rem;border-radius:999px;font-weight:700;border:0;font-size:1rem;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
+.btn.g{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn.row1{flex:1}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+.pill{display:inline-block;border-radius:999px;padding:.05rem .7rem;font-size:.85rem;font-weight:700;background:var(--line);color:var(--ink)}
+.pill.accepted,.pill.paid,.pill.completed{background:var(--ok);color:#05070d}
+#msg{margin:.8rem 0;font-weight:600;min-height:1.5rem}
+.err{color:var(--err)}.ok{color:var(--ok)}
+.hide{display:none}
+body{background:radial-gradient(circle at 85% 0,rgba(255,184,77,.3),transparent 26rem) no-repeat var(--bg);min-height:100vh}
+label{display:block;font-weight:700;margin-bottom:1rem}
+input{width:100%;font:inherit;padding:.7rem;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:.3rem}
+button{width:100%;font:inherit;font-weight:700;padding:.85rem;border:0;border-radius:999px;background:var(--blue);color:var(--onblue)}
+#msg{font-weight:700;margin-top:1rem}
+</style>
+</head>
+<body>
+<div class="w">
+<div class="top"><a class="logo" href="index.html">Shoot<b>Assist</b></a><a href="account.html">My account</a></div>
+<h1>Get verified</h1>
+<p>Photographers can find you after ShootAssist approves your details. Only you and ShootAssist can see them.</p>
+<form id="f" hidden>
+<label>Photo of your ID (NIN slip, voter’s card, driver’s licence or passport)<input id="file" type="file" accept="image/*" required></label>
+<label>Guarantor’s full name<input id="gn" required maxlength="100"></label>
+<label>How you know them<input id="gr" required maxlength="60"></label>
+<label>Guarantor’s phone number<input id="gp" type="tel" required maxlength="20"></label>
+<label>Guarantor’s address<input id="ga" required maxlength="200"></label>
+<label style="font-weight:400"><input type="checkbox" required style="width:auto"> My guarantor agreed that I can share these details.</label>
+<button id="go">Send for verification</button>
+</form>
+<p id="msg">Loading…</p>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script>
+var db=supabase.createClient("https://ysfuuptreqmnblccokss.supabase.co","sb_publishable_QmvFWZann_KjGle44a8qmw_VA8a--Wh");
+function $(i){return document.getElementById(i)}
+function say(t,c){$("msg").textContent=t;$("msg").style.color=c?"var(--"+c+")":""}
+var uid;
+(async function(){
+  var s=await db.auth.getSession();
+  if(!s.data.session){say("Please log in from My account first.","err");return}
+  uid=s.data.session.user.id;
+  var r=await db.from("verification_requests").select("user_id").eq("user_id",uid).maybeSingle();
+  if(r.error){say("Verification is not open yet. Please try again later.","err");return}
+  if(r.data){say("We have your details. ShootAssist will check them.","ok");return}
+  $("f").hidden=false;say("");
+})();
+$("f").onsubmit=async function(e){
+  e.preventDefault();
+  var file=$("file").files[0];
+  if(file.size>5*1024*1024){say("That photo is too big. Use one under 5 MB, such as a screenshot of it.","err");return}
+  $("go").disabled=true;say("Sending…");
+  var path=uid+"/id-"+Date.now();
+  var u=await db.storage.from("ids").upload(path,file,{contentType:file.type});
+  if(u.error){$("go").disabled=false;say("Could not upload: "+u.error.message,"err");return}
+  var i=await db.from("verification_requests").insert({user_id:uid,id_path:path,guarantor_name:$("gn").value.trim(),guarantor_relationship:$("gr").value.trim(),guarantor_phone:$("gp").value.trim(),guarantor_address:$("ga").value.trim()});
+  if(i.error){$("go").disabled=false;say("Could not send: "+i.error.message,"err");return}
+  $("f").hidden=true;say("Sent. ShootAssist will check your details.","ok");
+};
+</script>
+</body>
+</html>
