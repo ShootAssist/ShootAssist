@@ -37,6 +37,8 @@ input,select{width:100%;font:inherit;padding:.65rem;border:2px solid var(--line)
 #count{font-weight:700;margin:1rem 0 .5rem}
 .empty{text-align:center;color:var(--muted);padding:2rem 0}
 body{background:radial-gradient(circle at 85% 0,rgba(255,184,77,.3),transparent 26rem) no-repeat var(--bg);min-height:100vh}
+.filters label{min-width:0}
+input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;min-height:3rem}
 </style>
 </head>
 <body>
@@ -113,7 +115,7 @@ function card(r){
   var row=el("div","row");
   var t=el("button","btn g","View details");t.type="button";
   t.onclick=function(){var o=more.classList.toggle("open");t.textContent=o?"Hide details":"View details"};
-  var b=el("button","btn","Book (opening soon)");b.type="button";b.disabled=true;
+  var b=el("a","btn","Book");b.href="booking.html?a="+encodeURIComponent(r.id);b.style.textDecoration="none";
   row.appendChild(t);row.appendChild(b);box.appendChild(row);
   return box;
 }
