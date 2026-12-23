@@ -133,12 +133,19 @@ async function mine(){
   var box=$("mine");box.textContent="";
   if(r.error){box.textContent="Could not load bookings: "+r.error.message;return}
   if(!r.data.length){var p=document.createElement("p");p.textContent="No bookings yet.";box.appendChild(p);return}
+  var phones={},pc=await db.rpc("assistant_contacts");
+  (pc.data||[]).forEach(function(x){phones[x.booking_id]=x.phone});
   r.data.forEach(function(b){
     var row=document.createElement("div");row.className="bk";
     var h=document.createElement("div");h.textContent=((b.assistant_profiles&&b.assistant_profiles.display_name)||"Assistant")+" · "+nice(b.booking_date);h.style.fontWeight="700";
     var m=document.createElement("div");m.className="note";m.textContent=b.location+" · "+naira(b.rate_ngn)+" · ";
     var st=document.createElement("span");st.className="pill";st.textContent=b.status;m.appendChild(st);
     row.appendChild(h);row.appendChild(m);
+    if(phones[b.id]){
+      var ph=document.createElement("div");ph.textContent="Assistant phone: ";
+      var tl=document.createElement("a");tl.textContent=phones[b.id];tl.href="tel:"+phones[b.id].replace(/[^0-9+]/g,"");
+      ph.appendChild(tl);row.appendChild(ph);
+    }
     if(b.status==="requested"||b.status==="accepted"){
       var c=document.createElement("button");c.type="button";c.className="btn g s";c.textContent="Cancel";c.style.marginTop=".5rem";
       c.onclick=async function(){
