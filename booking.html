@@ -159,6 +159,17 @@ async function mine(){
       };
       row.insertBefore(y,row.children[2]||null);
     }
+    if(b.status==="paid"){
+      var j=document.createElement("button");j.type="button";j.className="btn s";j.textContent="Job done";j.style.marginTop=".5rem";
+      j.onclick=async function(){
+        if(!confirm("Has the assistant finished this job? ShootAssist will then send their payment."))return;
+        j.disabled=true;
+        var u=await db.rpc("mark_job_done",{p_booking:b.id});
+        if(u.error){j.disabled=false;say("Could not mark as done: "+u.error.message,"err");return}
+        say("Thank you. The job is marked as done.","ok");mine();
+      };
+      row.appendChild(j);
+    }
     var rp=document.createElement("button");rp.type="button";rp.className="btn g s";rp.textContent="Report";rp.style.margin=".5rem 0 0 .5rem";
     rp.onclick=function(){report(b.id,false)};row.appendChild(rp);
     box.appendChild(row);
